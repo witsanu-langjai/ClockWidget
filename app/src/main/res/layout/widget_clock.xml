@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="12dp"
+    android:background="#CC143326">
+
+    <TextClock
+        android:id="@+id/text_clock"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:format24Hour="HH:mm"
+        android:format12Hour="hh:mm a"
+        android:textSize="48sp"
+        android:textStyle="bold"
+        android:textColor="#FFD700" />
+
+    <TextView
+        android:id="@+id/text_date"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="วันจันทร์ 7 ธ.ค. 2569"
+        android:textSize="14sp"
+        android:textColor="#E8F5E9" />
+
+    <TextView
+        android:id="@+id/text_info"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="🌡️ --°C   🔋 --%"
+        android:textSize="14sp"
+        android:textColor="#FFD700"
+        android:layout_marginTop="4dp" />
+
+    <TextView
+        android:id="@+id/text_marquee"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:singleLine="true"
+        android:ellipsize="marquee"
+        android:marqueeRepeatLimit="marquee_forever"
+        android:focusable="true"
+        android:focusableInTouchMode="true"
+        android:scrollHorizontally="true"
+        android:text="✨ กำลังโหลดข้อความ..."
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:textColor="#E8F5E9" />
+</LinearLayout>
