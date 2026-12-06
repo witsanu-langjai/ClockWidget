@@ -1,22 +1,15 @@
 package com.lungjai.customclockwidget
 
-import android.Manifest
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Color
-import android.os.BatteryManager
-import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -44,17 +37,18 @@ class ClockWidgetProvider : AppWidgetProvider() {
     companion object {
         private const val PREFS_NAME = "ClockWidgetPrefs"
 
+        // ข้อความสั้นกระชับ โดนใจ กวนๆ อัปเดตข่าวสาร (อ่านจบใน 1-2 บรรทัด)
         private val randomQuotes = arrayOf(
-            "☕ อย่าลืมดื่มน้ำสะอาดระหว่างวันนะ เดี๋ยวคอแห้ง สมองจะไม่แล่นเอา!",
-            "🪙 อัปเดต: ช่วงนี้ราคาทองคำผันผวน ใครมีทองเก็บไว้ลองเช็กราคาดูนะ!",
-            "😎 วัยรุ่นตอนปลาย อย่างเราต้องสู้ต่อไป อายุเป็นเพียงตัวเลข ความเท่สิของจริง!",
-            "💦 เตรียมตัวให้พร้อม! เทศกาลสำคัญและวันหยุดยาวกำลังจะมาถึง วางแผนพักผ่อนกันหรือยัง?",
-            "🔋 ชาร์จแบตแท็บเล็ตและปากกาแล้ว อย่าลืมชาร์จพลังให้ตัวเองด้วยนะ",
-            "🌙 พักสายตาจากหน้าจอทุกๆ 20 นาที มองออกไปไกลๆ ช่วยถนอมสายตาได้เยอะเลย",
-            "🌤️ อากาศเปลี่ยนแปลงบ่อย ดูแลสุขภาพด้วยนะครับ ถ้าร้อนก็เปิดแอร์ ถ้าหนาวก็ห่มผ้า",
-            "🚀 วันนี้จะเป็นวันที่ดี มีเรื่องให้ยิ้มได้แน่นอน เชื่อลุงสิ!",
-            "🥗 มื้อเย็นนี้อย่าลืมทานผักผลไม้บ้างนะ ร่างกายจะได้แข็งแรงอยู่ยาวๆ",
-            "📝 ถ้านั่งนานเกินไปแล้ว ลองลุกขึ้นมายืดเส้นยืดสาย ขยับแข้งขยับขาสัก 2 นาทีดูครับ"
+            "☕ ดื่มน้ำสักแก้ว สมองจะได้แล่นๆ!",
+            "😎 วัยรุ่นตอนปลาย อายุเป็นเพียงตัวเลข!",
+            "🪙 ทองคำช่วงนี้ผันผวน มีเก็บไว้เช็กราคาด้วยนะ!",
+            "🌤️ อากาศเปลี่ยนบ่อย ดูแลสุขภาพด้วยนะครับ",
+            "🌙 พักสายตาจากจอสัก 20 วินาทีนะลุง!",
+            "🚀 วันนี้ต้องเป็นวันที่ดี มีเรื่องให้ยิ้มแน่นอน!",
+            "🥗 มื้อนี้เน้นผักผลไม้ ร่างกายจะได้แข็งแรง",
+            "⚡ นั่งนานแล้ว ลุกขึ้นยืดเส้นยืดสายหน่อย!",
+            "💡 ความสุขอยู่ใกล้ตัว แค่ยิ้มให้ตัวเองก็พอ",
+            "🍀 ขอให้วันนี้เจอแต่เรื่องดีๆ คนดีๆ นะครับ"
         )
 
         fun updateAppWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
@@ -86,25 +80,21 @@ class ClockWidgetProvider : AppWidgetProvider() {
             val buddhistYear = calendar.get(Calendar.YEAR) + 543
             views.setTextViewText(R.id.text_date, "วัน$dayName $dayNum $monthName $buddhistYear")
 
-            val bm = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-            val tabletBat = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-            val chargingIcon = if (bm.isCharging) "⚡" else ""
-            val penBatText = getPenBatteryText(context)
-            views.setTextViewText(R.id.text_info, "🌡️ $lastTemp   🔋 $tabletBat%$chargingIcon$penBatText")
+            // แสดงเฉพาะอุณหภูมิ (ตัดแบตเตอรี่ออก)
+            views.setTextViewText(R.id.text_info, "🌡️ $lastTemp")
 
+            // สุ่มข้อความสั้นๆ หมุนเวียนตามเวลา
             val marqueeText = if (customNote.isNotBlank()) {
-                "📌 เตือนความจำ: $customNote"
+                "📌 $customNote"
             } else {
-                val runners = arrayOf("🏃‍♂️💨", "🐈💨", "🚗💨", "🛸✨", "🦖💨", "🛵💨")
-                val minute = calendar.get(Calendar.MINUTE)
-                val runner = runners[minute % runners.size]
                 if (dayNum == 1 || dayNum == 16) {
                     val rand = Random()
                     val lucky2 = String.format("%02d", rand.nextInt(100))
                     val lucky3 = String.format("%03d", rand.nextInt(1000))
-                    "$runner 🎰 วันนี้วันหวยออก! แนวทางเลขเด็ดงวดนี้: $lucky2 - $lucky3 (ขอให้เฮงๆ รวยๆ นะครับ!)"
+                    "🎰 วันหวยออก! แนวทางงวดนี้: $lucky2 - $lucky3 เฮงๆ ครับ!"
                 } else {
-                    "$runner ${randomQuotes[minute % randomQuotes.size]}"
+                    val index = (calendar.get(Calendar.HOUR_OF_DAY) + calendar.get(Calendar.MINUTE)) % randomQuotes.size
+                    randomQuotes[index]
                 }
             }
             views.setTextViewText(R.id.text_marquee, marqueeText)
@@ -118,7 +108,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
             views.setTextViewTextSize(R.id.text_clock, TypedValue.COMPLEX_UNIT_SP, clockSize)
             views.setTextViewTextSize(R.id.text_date, TypedValue.COMPLEX_UNIT_SP, subSize)
             views.setTextViewTextSize(R.id.text_info, TypedValue.COMPLEX_UNIT_SP, subSize)
-            views.setTextViewTextSize(R.id.text_marquee, TypedValue.COMPLEX_UNIT_SP, (subSize * 1.15f).coerceIn(14f, 26f))
+            views.setTextViewTextSize(R.id.text_marquee, TypedValue.COMPLEX_UNIT_SP, (subSize * 1.05f).coerceIn(13f, 22f))
 
             val (bgColor, clockColor, dateColor, infoColor) = when (themeColor) {
                 "GREEN_GOLD" -> arrayOf("#CC143326", "#FFD700", "#E8F5E9", "#FFD700")
@@ -147,29 +137,15 @@ class ClockWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
 
             appWidgetManager.updateAppWidget(appWidgetId, views)
-            fetchTemperature(context)
+            fetchTemperature(context, appWidgetManager, appWidgetId, views)
         }
 
-        private fun getPenBatteryText(context: Context): String {
-            return try {
-                val btManager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
-                val adapter = btManager?.adapter ?: return ""
-                val devices = adapter.bondedDevices ?: return ""
-                for (device in devices) {
-                    val name = device.name ?: ""
-                    if (name.contains("Pen", ignoreCase = true) || name.contains("Stylus", ignoreCase = true) || name.contains("Pencil", ignoreCase = true)) {
-                        val method = device.javaClass.getMethod("getBatteryLevel")
-                        val level = method.invoke(device) as? Int ?: -1
-                        if (level in 0..100) return "   🖊️ $level%"
-                    }
-                }
-                ""
-            } catch (e: Exception) {
-                ""
-            }
-        }
-
-        private fun fetchTemperature(context: Context) {
+        private fun fetchTemperature(
+            context: Context,
+            appWidgetManager: AppWidgetManager,
+            appWidgetId: Int,
+            views: RemoteViews
+        ) {
             thread {
                 try {
                     val url = URL("https://api.open-meteo.com/v1/forecast?latitude=18.57&longitude=99.00&current_weather=true")
@@ -184,6 +160,9 @@ class ClockWidgetProvider : AppWidgetProvider() {
                         val tempStr = "${Math.round(temp)}°C"
                         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                             .edit().putString("lastTemp", tempStr).apply()
+
+                        views.setTextViewText(R.id.text_info, "🌡️ $tempStr")
+                        appWidgetManager.updateAppWidget(appWidgetId, views)
                     }
                 } catch (e: Exception) {
                     e.printStackTrace()
@@ -199,12 +178,6 @@ class WidgetConfigActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 100)
-            }
-        }
 
         val scroll = ScrollView(this)
         val layout = LinearLayout(this).apply {
