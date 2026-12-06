@@ -108,7 +108,6 @@ class ClockWidgetProvider : AppWidgetProvider() {
                 }
             }
             views.setTextViewText(R.id.text_marquee, marqueeText)
-            views.setBoolean(R.id.text_marquee, "setSelected", true)
 
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 220)
