@@ -79,12 +79,12 @@ class ClockWidgetProvider : AppWidgetProvider() {
             val dayNum = calendar.get(Calendar.DAY_OF_MONTH)
             val monthName = thaiMonths[calendar.get(Calendar.MONTH)]
             val buddhistYear = calendar.get(Calendar.YEAR) + 543
-            views.setTextViewText(R.id.text_date, "วัน$dayName$dayNum $monthName$buddhistYear")
+            views.setTextViewText(R.id.text_date, "วัน$dayName $dayNum $monthName $buddhistYear")
 
             val bm = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
             val tabletBat = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
             val penBatText = getPenBatteryText(context)
-            views.setTextViewText(R.id.text_info, "🌡️ $lastTemp   🔋 $tabletBat\%$penBatText")
+            views.setTextViewText(R.id.text_info, "🌡️ $lastTemp   🔋 $tabletBat%$penBatText")
 
             val marqueeText = if (customNote.isNotBlank()) {
                 "📌 เตือนความจำ: $customNote"
@@ -96,9 +96,9 @@ class ClockWidgetProvider : AppWidgetProvider() {
                     val rand = Random()
                     val lucky2 = String.format("%02d", rand.nextInt(100))
                     val lucky3 = String.format("%03d", rand.nextInt(1000))
-                    "$runner 🎰 วันนี้วันหวยออก! แนวทางเลขเด็ดงวดนี้: $lucky2 -$lucky3 (ขอให้เฮงๆ รวยๆ นะครับ!)"
+                    "$runner 🎰 วันนี้วันหวยออก! แนวทางเลขเด็ดงวดนี้: $lucky2 - $lucky3 (ขอให้เฮงๆ รวยๆ นะครับ!)"
                 } else {
-                    "$runner${randomQuotes[minute % randomQuotes.size]}"
+                    "$runner ${randomQuotes[minute % randomQuotes.size]}"
                 }
             }
             views.setTextViewText(R.id.text_marquee, marqueeText)
@@ -141,7 +141,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
 
             appWidgetManager.updateAppWidget(appWidgetId, views)
-            fetchTemperature(context, appWidgetManager, appWidgetId)
+            fetchTemperature(context)
         }
 
         private fun getPenBatteryText(context: Context): String {
@@ -163,7 +163,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun fetchTemperature(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
+        private fun fetchTemperature(context: Context) {
             thread {
                 try {
                     val url = URL("https://api.open-meteo.com/v1/forecast?latitude=18.57&longitude=99.00&current_weather=true")
@@ -252,4 +252,28 @@ class WidgetConfigActivity : AppCompatActivity() {
         }
         layout.addView(saveBtn)
 
-        set
+        setContentView(scroll)
+
+        appWidgetId = intent?.extras?.getInt(
+            AppWidgetManager.EXTRA_APPWIDGET_ID,
+            AppWidgetManager.INVALID_APPWIDGET_ID
+        ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
+
+        saveBtn.setOnClickListener {
+            val prefs = getSharedPreferences("ClockWidgetPrefs", Context.MODE_PRIVATE).edit()
+            prefs.putBoolean("is24Hour_$appWidgetId", switch24H.isChecked)
+            prefs.putString("themeColor_$appWidgetId", themeKeys[themeSpinner.selectedItemPosition])
+            prefs.putString("customNote_$appWidgetId", noteInput.text.toString())
+            prefs.apply()
+
+            val appWidgetManager = AppWidgetManager.getInstance(this)
+            ClockWidgetProvider.updateAppWidget(this, appWidgetManager, appWidgetId)
+
+            val resultValue = Intent().apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            }
+            setResult(RESULT_OK, resultValue)
+            finish()
+        }
+    }
+}
