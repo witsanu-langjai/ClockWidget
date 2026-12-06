@@ -1,17 +1,22 @@
 package com.lungjai.customclockwidget
 
+import android.Manifest
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.BatteryManager
+import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -83,8 +88,9 @@ class ClockWidgetProvider : AppWidgetProvider() {
 
             val bm = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
             val tabletBat = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            val chargingIcon = if (bm.isCharging) "⚡" else ""
             val penBatText = getPenBatteryText(context)
-            views.setTextViewText(R.id.text_info, "🌡️ $lastTemp   🔋 $tabletBat%$penBatText")
+            views.setTextViewText(R.id.text_info, "🌡️ $lastTemp   🔋 $tabletBat%$chargingIcon$penBatText")
 
             val marqueeText = if (customNote.isNotBlank()) {
                 "📌 เตือนความจำ: $customNote"
@@ -102,6 +108,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
                 }
             }
             views.setTextViewText(R.id.text_marquee, marqueeText)
+            views.setBoolean(R.id.text_marquee, "setSelected", true)
 
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 220)
@@ -151,7 +158,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
                 val devices = adapter.bondedDevices ?: return ""
                 for (device in devices) {
                     val name = device.name ?: ""
-                    if (name.contains("Pen", ignoreCase = true) || name.contains("Stylus", ignoreCase = true)) {
+                    if (name.contains("Pen", ignoreCase = true) || name.contains("Stylus", ignoreCase = true) || name.contains("Pencil", ignoreCase = true)) {
                         val method = device.javaClass.getMethod("getBatteryLevel")
                         val level = method.invoke(device) as? Int ?: -1
                         if (level in 0..100) return "   🖊️ $level%"
@@ -193,6 +200,12 @@ class WidgetConfigActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 100)
+            }
+        }
 
         val scroll = ScrollView(this)
         val layout = LinearLayout(this).apply {
